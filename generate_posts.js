@@ -42,10 +42,35 @@ tiktok_scenes drives an automated voiced video (Kie.ai + fal.ai ElevenLabs + ffm
 Escape characters correctly for JSON.
 `.trim();
 
+// Returns today's offer. If today (UTC date, or OVERRIDE_DATE=YYYY-MM-DD for
+// testing) falls inside a promo window in offers.json, that promo's bundle for
+// the weekday replaces the regular offer. The regular weekday platform list is
+// kept so the posting schedule never changes.
 function todayOffer() {
   const offers = JSON.parse(fs.readFileSync("offers.json", "utf8"));
-  const dow = new Date().getUTCDay().toString();
-  return offers[dow];
+  const today = process.env.OVERRIDE_DATE || new Date().toISOString().slice(0, 10);
+  const dow = new Date(today + "T12:00:00Z").getUTCDay().toString();
+  const base = offers[dow];
+  const promo = (offers.promos || []).find(p => today >= p.start && today <= p.end);
+  if (!promo || !promo.rotation || !promo.rotation[dow]) return { ...base, today };
+  const pick = promo.rotation[dow];
+  return {
+    ...pick,
+    today,
+    // Image/video price badge shows the discount, not a computed dollar
+    // figure, so it can never disagree with Gumroad's checkout rounding.
+    price: `${promo.percent_off}% OFF`,
+    platforms: base.platforms,
+    sample_teaching: pick.sample_teaching || "",
+    promo: {
+      name: promo.name,
+      code: promo.code,
+      percent_off: promo.percent_off,
+      regular_price: pick.regular_price,
+      ends_human: promo.ends_human,
+      theme: promo.theme
+    }
+  };
 }
 
 async function callClaude(userMsg) {
@@ -105,13 +130,26 @@ async function main() {
       ? offer.sample_teaching
       : "Not provided — do not invent a teaching point; fall back to restating a detail from What's actually inside instead.";
 
+  const promoBlock = offer.promo
+    ? `\nLIMITED-TIME PROMOTION — this post is a ${offer.promo.name} post:\n` +
+      `- Discount code: ${offer.promo.code} (${offer.promo.percent_off}% off at checkout)\n` +
+      `- Regular price ${offer.promo.regular_price}. State the regular price and the percent off; do NOT state a calculated sale price in dollars (checkout rounding may differ)\n` +
+      `- Code ends: ${offer.promo.ends_human}\n` +
+      `- Seasonal angle: ${offer.promo.theme}\n` +
+      `Promo rules: name the code and the end date in EVERY platform post (facebook, linkedin, x, x_alt, instagram, pinterest_description). ` +
+      `In tiktok_scenes, the OFFER line says the percent off and the code, spelled so it reads aloud cleanly (say "code HOLIDAY twenty-five" style, not symbols). ` +
+      `graphic_headline should carry the seasonal sale (e.g. "${offer.promo.percent_off}% Off Holiday Bundles" style) but still never a dollar price. ` +
+      `Keep it pain-first: open with the money pressure of the season, then the fix. Do not claim this is the lowest price ever or that it will never return.\n`
+    : "";
+
   const userMsg =
-    `Date: ${new Date().toISOString().slice(0, 10)}\n` +
+    `Date: ${offer.today}\n` +
     `Product: ${offer.product}\nPrice: ${offer.price}\nProduct URL: ${offer.url}\n` +
     `Offer hook for today: ${offer.hook}\n` +
     `What's actually inside: ${whatsInside}\n` +
     `Sample teaching point: ${sampleTeaching}\n` +
-    `Priority platforms: ${offer.platforms.join(", ")}`;
+    `Priority platforms: ${offer.platforms.join(", ")}` +
+    promoBlock;
 
   let posts;
   try {
@@ -125,6 +163,7 @@ async function main() {
   }
 
   posts._meta = { product: offer.product, price: offer.price, url: offer.url, platforms: offer.platforms };
+  if (offer.promo) posts._meta.promo = offer.promo;
   fs.writeFileSync("today_posts.json", JSON.stringify(posts, null, 2));
   console.log("Generated posts for:", offer.product);
 }
