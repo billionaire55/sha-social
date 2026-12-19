@@ -33,6 +33,17 @@ const CACHE_DIR = path.join(process.cwd(), ".cache", "tiktok_kie");
 const FORCE_REGEN = process.env.FORCE_REGEN === "1";
 const VOICE_SPEED = 0.85;
 const ERROR_LOG_PATH = path.join(process.cwd(), "video_error.json");
+// Written when a scene had to use the still-image fallback. The video still
+// posts, so this is a warning (uploaded as an artifact), not a failure.
+const WARNING_LOG_PATH = path.join(process.cwd(), "video_warning.json");
+const MASCOT_LOCAL_PATH = path.join(process.cwd(), "assets", "mascot.png");
+
+// Time budget. The job has a 30-minute hard limit and the image + posting
+// steps need room, so all Kie.ai animation must finish inside this window.
+const RUN_START = Date.now();
+const ANIMATION_BUDGET_MS = 17 * 60 * 1000;
+const PER_ATTEMPT_TIMEOUT_MS = 7 * 60 * 1000;
+const MAX_KIE_ATTEMPTS = 2;
 
 const WATERMARK_FILTER =
   "drawtext=text='SMARTERHUSTLEACADEMY.COM':fontcolor=0xD4A017:fontsize=30:" +
@@ -61,6 +72,15 @@ function extractErrorDetail(e) {
     }
   } catch (_) {}
   return detail;
+}
+
+function appendWarning(stage, sceneIndex, e) {
+  const entry = { timestamp: new Date().toISOString(), stage, sceneIndex, ...extractErrorDetail(e) };
+  let list = [];
+  try { list = JSON.parse(fs.readFileSync(WARNING_LOG_PATH, "utf8")); } catch (_) {}
+  list.push(entry);
+  try { fs.writeFileSync(WARNING_LOG_PATH, JSON.stringify(list, null, 2)); } catch (_) {}
+  console.warn(`::warning::Scene ${sceneIndex}: Kie.ai did not finish (${entry.message}) — using still-image fallback for this scene so the video still posts.`);
 }
 
 function writeErrorLog(stage, sceneIndex, e) {
@@ -335,23 +355,58 @@ async function generateSceneFresh(line, sceneIndex, tmpDir) {
 
   const durationStr = audioDuration <= 5 ? "5" : "10";
 
-  console.log(`Scene ${sceneIndex}: animating mascot via Kie.ai (billed; audio ${audioDuration.toFixed(1)}s, requesting ${durationStr}s)...`);
-  let videoUrl;
-  try {
-    const prompt =
-      "Warm illustrated presenter speaking directly to camera, gentle natural gestures, " +
-      "engaging educational energy, clean flat illustration style, subtle camera movement";
-    const taskId = await createKieVideoTask(mascotImageUrl(), prompt, durationStr);
-    videoUrl = await waitForKieVideo(taskId);
-  } catch (e) {
-    writeErrorLog("kie_animation", sceneIndex, e);
-    throw new Error(`Kie.ai animation failed on scene ${sceneIndex}: ${e.message}`);
-  }
-
   const videoPath = `${tmpDir}/scene${sceneIndex}_video.mp4`;
-  await downloadFile(videoUrl, videoPath);
+  const videoUrl = await animateWithRetry(sceneIndex, durationStr);
+  if (videoUrl) {
+    await downloadFile(videoUrl, videoPath);
+    return { videoPath, audioPath, audioDuration, text: line, wordTimestamps };
+  }
+  // Kie.ai never finished: build a still-image clip of the mascot so the
+  // day's video still posts. Marked as fallback so it is NOT cached and a
+  // later run gets a fresh chance at a real animation.
+  makeStillClip(videoPath, Math.ceil(audioDuration) + 1);
+  return { videoPath, audioPath, audioDuration, text: line, wordTimestamps, fallback: true };
+}
 
-  return { videoPath, audioPath, audioDuration, text: line, wordTimestamps };
+// Up to MAX_KIE_ATTEMPTS fresh Kie.ai tasks, each capped by the per-attempt
+// timeout and by what is left of the overall animation budget. A stuck task
+// (Dec 18: scene 2 sat in Kie's queue past 480s) gets replaced by a new one
+// instead of failing the whole video. Returns a video URL, or null.
+async function animateWithRetry(sceneIndex, durationStr) {
+  const prompt =
+    "Warm illustrated presenter speaking directly to camera, gentle natural gestures, " +
+    "engaging educational energy, clean flat illustration style, subtle camera movement";
+  let lastError = null;
+  for (let attempt = 1; attempt <= MAX_KIE_ATTEMPTS; attempt++) {
+    const remaining = ANIMATION_BUDGET_MS - (Date.now() - RUN_START);
+    if (remaining < 60 * 1000) break;
+    const timeoutMs = Math.min(PER_ATTEMPT_TIMEOUT_MS, remaining);
+    console.log(`Scene ${sceneIndex}: Kie.ai attempt ${attempt}/${MAX_KIE_ATTEMPTS} (requesting ${durationStr}s clip, waiting up to ${Math.round(timeoutMs / 1000)}s)...`);
+    try {
+      const taskId = await createKieVideoTask(mascotImageUrl(), prompt, durationStr);
+      return await waitForKieVideo(taskId, { timeoutMs });
+    } catch (e) {
+      lastError = e;
+      console.warn(`Scene ${sceneIndex}: attempt ${attempt} failed — ${e.message}`);
+    }
+  }
+  appendWarning("kie_animation", sceneIndex, lastError || new Error("Animation time budget used up before Kie.ai could start this scene"));
+  return null;
+}
+
+// Slow push-in on the mascot image, 1080x1920, for the given seconds.
+function makeStillClip(outPath, seconds) {
+  if (!fs.existsSync(MASCOT_LOCAL_PATH)) throw new Error("assets/mascot.png missing — cannot build still-image fallback.");
+  const fps = 30;
+  const frames = seconds * fps;
+  execSync([
+    "ffmpeg -y -loop 1",
+    `-i "${MASCOT_LOCAL_PATH}"`,
+    `-vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0xFAFAF5,` +
+      `zoompan=z='min(zoom+0.0008,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1080x1920:fps=${fps}"`,
+    `-t ${seconds} -c:v libx264 -preset veryfast -pix_fmt yuv420p`,
+    `"${outPath}"`
+  ].join(" "), { stdio: "inherit" });
 }
 
 async function getScene(line, sceneIndex, tmpDir) {
@@ -364,7 +419,7 @@ async function getScene(line, sceneIndex, tmpDir) {
     }
   }
   const fresh = await generateSceneFresh(line, sceneIndex, tmpDir);
-  saveToCache(key, fresh);
+  if (!fresh.fallback) saveToCache(key, fresh);
   return fresh;
 }
 
@@ -395,6 +450,7 @@ function renderScene(scene, sceneIndex, tmpDir, extraHoldSeconds = 0) {
 
 async function main() {
   try { fs.unlinkSync(ERROR_LOG_PATH); } catch (_) {}
+  try { fs.unlinkSync(WARNING_LOG_PATH); } catch (_) {}
 
   const posts = JSON.parse(fs.readFileSync("today_posts.json", "utf8"));
 
@@ -408,10 +464,14 @@ async function main() {
   const lines = buildScript(posts);
   console.log(`Script: ${lines.length} scene(s) —`, lines);
 
-  const scenes = [];
-  for (let i = 0; i < lines.length; i++) {
-    scenes.push(await getScene(lines[i], i + 1, tmpDir));
+  // All scenes run at the same time, so the total wait is the slowest
+  // scene, not the sum of all five (Dec 18 run: ~10 minutes back to back).
+  const scenes = await Promise.all(lines.map((line, i) => getScene(line, i + 1, tmpDir)));
+  const fallbackCount = scenes.filter(s => s.fallback).length;
+  if (fallbackCount === scenes.length) {
+    throw new Error(`Kie.ai did not finish any of the ${scenes.length} scenes — not posting an all-still video. See video_warning.json.`);
   }
+  if (fallbackCount) console.warn(`${fallbackCount} of ${scenes.length} scene(s) used the still-image fallback.`);
 
   console.log("Rendering scenes with captions + watermark (free — local ffmpeg only)...");
   const finals = scenes.map((scene, i) => {
