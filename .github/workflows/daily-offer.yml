@@ -55,7 +55,7 @@ jobs:
           # Remove it (and any old error log) BEFORE rendering. If rendering
           # fails there is now simply no video, and post_to_socials.js skips
           # TikTok/YouTube instead of posting the wrong video.
-          rm -f today_tiktok.mp4 video_error.json
+          rm -f today_tiktok.mp4 video_error.json video_warning.json
       - name: Render mascot video (TikTok/YouTube)
         id: render_video
         env:
@@ -85,7 +85,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: video-error-log-${{ github.run_id }}
-          path: video_error.json
+          path: |
+            video_error.json
+            video_warning.json
           if-no-files-found: ignore
           retention-days: 14
       - name: Commit image + posts so the image URL is public BEFORE posting
@@ -116,5 +118,5 @@ jobs:
           echo "=========== THE REAL KIE.AI VIDEO ERROR (screenshot this) ==========="
           cat video_error.json || echo "(no video_error.json found)"
           echo "======================================================================"
-          echo "::error::Kie.ai failed to produce today_tiktok.mp4. Other platforms still posted today, but TikTok/YouTube got no fresh video. Check the 'video-error-log' artifact on this run for the actual API error, and check kie.ai/logs + kie.ai/billing for credit or task issues."
+          echo "::error::Kie.ai failed to produce today_tiktok.mp4. Other platforms still posted today, but TikTok/YouTube got no fresh video. Each scene already got 2 Kie.ai tries plus a still-image fallback, so this means every scene failed or voice generation failed. A 'Timed out' message means Kie.ai's queue was slow, not a billing problem; anything else, check kie.ai/logs + kie.ai/billing."
           exit 1
