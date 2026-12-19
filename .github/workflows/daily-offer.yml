@@ -2,7 +2,17 @@ name: SHA Daily Offer — Social Auto-Post
 on:
   schedule:
     - cron: "0 13 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test_date:
+        description: "Pretend it is this date (YYYY-MM-DD), e.g. 2026-12-21 for a Monday holiday-promo video day. Leave blank for today."
+        required: false
+        default: ""
+      post_live:
+        description: "Actually post to social media? Leave unchecked for a safe test: nothing posts, and the video, image and posts come back as a download."
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: write
 jobs:
@@ -25,6 +35,7 @@ jobs:
       - name: Generate today's posts with Claude (Agent 1)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OVERRIDE_DATE: ${{ inputs.test_date }}
         run: node generate_posts.js
       - name: Render the branded offer image
         id: render_image
@@ -90,7 +101,20 @@ jobs:
             video_warning.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Test run — save video, image and posts as a download (nothing posts)
+        if: github.event_name == 'workflow_dispatch' && !inputs.post_live
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-preview-${{ github.run_id }}
+          path: |
+            today_tiktok.mp4
+            today_image.png
+            today_posts.json
+            video_warning.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Commit image + posts so the image URL is public BEFORE posting
+        if: github.event_name == 'schedule' || inputs.post_live
         run: |
           git config user.name "sha-bot"
           git config user.email "bot@smarterhustleacademy.com"
@@ -100,6 +124,7 @@ jobs:
           git commit -m "Daily offer assets $(date +%Y-%m-%d)" || echo "nothing to commit"
           git push || echo "no push"
       - name: Publish to social platforms via Postproxy
+        if: github.event_name == 'schedule' || inputs.post_live
         env:
           POSTPROXY_API_KEY: ${{ secrets.POSTPROXY_API_KEY }}
           GITHUB_REPOSITORY: ${{ github.repository }}
