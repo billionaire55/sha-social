@@ -100,5 +100,128 @@
       "linkedin"
     ],
     "sample_teaching": "FILL IN: one real, specific technique/tip/step taken directly from this guide — a single usable piece of advice, not a description. E.g. 'One tip from the guide: name your price point out loud before you set it — if it feels slightly too cheap, that's usually the right number.' Leave blank/FILL IN if you don't want to add this yet; the video will fall back to restating what's inside instead."
-  }
+  },
+  "_promos_comment": "Date-windowed promotions (UTC dates, inclusive). While today falls inside a window, generate_posts.js swaps in that promo's bundle for the weekday but keeps the normal weekday platform list. Outside every window the regular offers above run unchanged. The Gumroad discount code MUST exist before the window starts.",
+  "promos": [
+    {
+      "name": "Holiday Bundle Sale",
+      "code": "HOLIDAY25",
+      "percent_off": 25,
+      "start": "2026-12-20",
+      "end": "2026-12-31",
+      "ends_human": "December 31 at 11:59 PM Eastern",
+      "theme": "Holiday season. Angle: gifts that teach a skill instead of gifts that get forgotten, and using holiday downtime to finally start. Holiday spending is tight this year, so a low one-time price matters.",
+      "rotation": {
+        "0": {
+          "product": "Money Starter Financial Literacy Bundle for Teens (13-17)",
+          "regular_price": "$27",
+          "url": "https://smarterhustleacademy.gumroad.com/l/MoneyStarterBundle",
+          "hook": "A money gift a teen will actually use after the wrapping paper is gone.",
+          "whats_inside": "The Money Starter book, workbook, planner, and certificate of completion for teens ages 13 to 17."
+        },
+        "1": {
+          "product": "The Fast Start Bundle",
+          "regular_price": "$47",
+          "url": "https://smarterhustleacademy.gumroad.com/l/faststartbundle",
+          "hook": "Holiday downtime is the cheapest time you will ever get to start.",
+          "whats_inside": "Three guides: the 48-Hour Income System Foundation, the Passive Income AI Prompt Library (52 done-for-you prompts), and the Validation Toolkit."
+        },
+        "2": {
+          "product": "The Passive Income Starter Stack",
+          "regular_price": "$37",
+          "url": "https://smarterhustleacademy.gumroad.com/l/incomestarterstack",
+          "hook": "Skip one more gadget. Gift yourself a plan instead.",
+          "whats_inside": "Two guides: the Complete Digital Hustle Stack Guide and the Passive Income Blueprint."
+        },
+        "3": {
+          "product": "The AI Mastery Bundle",
+          "regular_price": "$65",
+          "url": "https://smarterhustleacademy.gumroad.com/l/aimasterybundle",
+          "hook": "Learn the AI tools everyone is talking about before the new year starts.",
+          "whats_inside": "Three guides plus a prompt collection: How to Talk to AI, the AI Prompt Code Guide (80+ commands and codes), AI Agents for Your Business, and the AI Prompts Collection."
+        },
+        "4": {
+          "product": "The Complete Income Stack Bundle",
+          "regular_price": "$97",
+          "url": "https://smarterhustleacademy.gumroad.com/l/completeincomestack",
+          "hook": "The whole system in one bundle, 25 percent off through New Year's Eve.",
+          "whats_inside": "Six products: the 48-Hour Income System Foundation, Passive Income Blueprint, 30-Day Launch Calendar, 20 Profitable Niches report, Bundle Builder Workbook, and Platform Setup Walkthrough."
+        },
+        "5": {
+          "product": "The Passive Income Foundations Bundle",
+          "regular_price": "$71",
+          "url": "https://smarterhustleacademy.gumroad.com/l/passivefoundation",
+          "hook": "Pick your idea, test it, and package it before January hits.",
+          "whats_inside": "Three guides: the Passive Income Blueprint, the Validation Toolkit, and the Bundle Builder Workbook."
+        },
+        "6": {
+          "product": "Money Starter Financial Literacy Bundle for Teens (13-17)",
+          "regular_price": "$27",
+          "url": "https://smarterhustleacademy.gumroad.com/l/MoneyStarterBundle",
+          "hook": "Stocking stuffer for the teen who keeps asking for money.",
+          "whats_inside": "The Money Starter book, workbook, planner, and certificate of completion for teens ages 13 to 17."
+        }
+      }
+    },
+    {
+      "name": "New Year Bundle Sale",
+      "code": "NEWYEAR27",
+      "percent_off": 27,
+      "start": "2027-01-01",
+      "end": "2027-01-10",
+      "ends_human": "January 10 at 11:59 PM Eastern",
+      "theme": "New Year 2027. Angle: most resolutions fail because there is no system, and prices keep rising so a second income stream is insurance. 27 percent off for 2027.",
+      "rotation": {
+        "0": {
+          "product": "The Passive Income Foundations Bundle",
+          "regular_price": "$71",
+          "url": "https://smarterhustleacademy.gumroad.com/l/passivefoundation",
+          "hook": "New year, same bills. Build the foundation this week.",
+          "whats_inside": "Three guides: the Passive Income Blueprint, the Validation Toolkit, and the Bundle Builder Workbook."
+        },
+        "1": {
+          "product": "The Complete Income Stack Bundle",
+          "regular_price": "$97",
+          "url": "https://smarterhustleacademy.gumroad.com/l/completeincomestack",
+          "hook": "Your 2027 side income plan, all in one bundle.",
+          "whats_inside": "Six products: the 48-Hour Income System Foundation, Passive Income Blueprint, 30-Day Launch Calendar, 20 Profitable Niches report, Bundle Builder Workbook, and Platform Setup Walkthrough."
+        },
+        "2": {
+          "product": "The AI Mastery Bundle",
+          "regular_price": "$65",
+          "url": "https://smarterhustleacademy.gumroad.com/l/aimasterybundle",
+          "hook": "Make 2027 the year AI does the busywork for you.",
+          "whats_inside": "Three guides plus a prompt collection: How to Talk to AI, the AI Prompt Code Guide (80+ commands and codes), AI Agents for Your Business, and the AI Prompts Collection."
+        },
+        "3": {
+          "product": "48-Hour Income System Builder",
+          "regular_price": "$44",
+          "url": "https://smarterhustleacademy.gumroad.com/l/48hourtier2",
+          "hook": "Resolutions fade by February. A 48-hour system does not.",
+          "whats_inside": "The 48-Hour Income System Foundation, the 48-Hour Income Starter Kit, the Passive Income AI Prompt Library, and the Validation Toolkit."
+        },
+        "4": {
+          "product": "The Fast Start Bundle",
+          "regular_price": "$47",
+          "url": "https://smarterhustleacademy.gumroad.com/l/faststartbundle",
+          "hook": "Start the year with a first product, not another wish list.",
+          "whats_inside": "Three guides: the 48-Hour Income System Foundation, the Passive Income AI Prompt Library (52 done-for-you prompts), and the Validation Toolkit."
+        },
+        "5": {
+          "product": "The Passive Income Starter Stack",
+          "regular_price": "$37",
+          "url": "https://smarterhustleacademy.gumroad.com/l/incomestarterstack",
+          "hook": "Two guides, one plan, and a cheaper start to 2027.",
+          "whats_inside": "Two guides: the Complete Digital Hustle Stack Guide and the Passive Income Blueprint."
+        },
+        "6": {
+          "product": "The AI Command Center Bundle",
+          "regular_price": "$127",
+          "url": "https://smarterhustleacademy.gumroad.com/l/aicommandcenter",
+          "hook": "Run more of your business with AI starting this month.",
+          "whats_inside": "Six AI products: the AI-Only Business Operating System, AI Prompt Code Guide, AI Agents for Your Business, Passive Income AI Prompt Library, How to Talk to AI, and the AI Prompts Collection."
+        }
+      }
+    }
+  ]
 }
