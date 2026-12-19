@@ -62,6 +62,7 @@ function todayOffer() {
     price: `${promo.percent_off}% OFF`,
     platforms: base.platforms,
     sample_teaching: pick.sample_teaching || "",
+    angle: pick.angle || "",
     promo: {
       name: promo.name,
       code: promo.code,
@@ -149,7 +150,10 @@ async function main() {
     `What's actually inside: ${whatsInside}\n` +
     `Sample teaching point: ${sampleTeaching}\n` +
     `Priority platforms: ${offer.platforms.join(", ")}` +
-    promoBlock;
+    promoBlock +
+    (offer.angle
+      ? `\nMESSAGING OVERRIDE for this product (takes priority over the "making money" framing and economic angles in your instructions): ${offer.angle}\n`
+      : "");
 
   let posts;
   try {
